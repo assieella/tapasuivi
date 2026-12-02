@@ -225,11 +225,14 @@
     })();
   </script>
 
+<!-- Bouton atelier masqué pour le moment (la page /atelier.html est conservée) :
 <a class="flottant flottant-atelier" id="btn-atelier" href="/atelier.html">ATELIER 12 DÉC.</a>
+-->
+<a class="flottant flottant-atelier" href="/rdv.html">PARLONS DE VOS FINANCES</a>
 <a class="flottant" href="/parcours.html">NOS OFFRES</a>
 <script>
   // Bouton temporaire : disparaît tout seul après l'atelier du 12 décembre 2026.
-  if (Date.now() > Date.UTC(2026, 11, 13)) document.getElementById('btn-atelier').remove();
+  var ba = document.getElementById('btn-atelier'); if (ba && Date.now() > Date.UTC(2026, 11, 13)) ba.remove();
 </script>
 </body>
 </html>
