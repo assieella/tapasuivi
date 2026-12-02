@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parlons de vos finances — TAPA CONSEIL</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+  .rdv { border: 1px solid #E3DCC9; border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; background: white; }
+  .rdv .tete { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .badge-s { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .s-attente { background: #FFF3CD; color: #856404; } .s-paye { background: #D6E9FF; color: #0F2F59; }
+  .s-confirme { background: #D4EDDA; color: #155724; } .s-annule { background: #eee; color: #777; }
+  .rdv p { font-size: 14px; margin-top: 6px; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .actions label { font-size: 12px; font-weight: 600; display: block; }
+  .actions input { padding: 6px; font-size: 14px; }
+  .actions button { width: auto; padding: 7px 14px; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="topbar"><div class="brand"><img src="/images/logo.png" alt="TAPA CONSEIL"><span class="brand-text">Back-office</span></div><a href="/admin.html">← Retour</a></div>
+  <div class="container">
+    <div class="card">
+      <h1>📅 Parlons de vos finances — rendez-vous</h1>
+      <p style="font-size:13px; color:#666;">Marche à suivre : 1) vérifiez le paiement, puis cliquez sur « Paiement reçu » (le client reçoit le lien Calendly) ; 2) quand il a choisi son créneau, saisissez ici la date (heure d'Abidjan) : il reçoit la confirmation et les rappels automatiques (2 jours, 2 h, 1 h avant).</p>
+      <p id="alerte-calendly" style="display:none; color:#C0392B; font-weight:600; font-size:13px;">⚠️ Le lien Calendly n'est pas encore configuré : les clients ne reçoivent pas le lien de réservation.</p>
+      <select id="filtre" onchange="afficher()" style="width:auto; margin: 10px 0 14px;">
+        <option value="">Toutes les demandes</option>
+        <option value="en_attente_paiement">En attente de paiement</option>
+        <option value="paye">Payées — à programmer</option>
+        <option value="confirme">Rendez-vous confirmés</option>
+        <option value="annule">Annulées</option>
+      </select>
+      <div id="liste"><p>Chargement...</p></div>
+    </div>
+  </div>
+  <script src="/js/api.js"></script>
+  <script>
+    let toutes = [];
+    const LIB = { en_attente_paiement: ['En attente de paiement', 's-attente'], paye: ['Payé — à programmer', 's-paye'], confirme: ['Confirmé', 's-confirme'], annule: ['Annulé', 's-annule'] };
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const abidjan = (d) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Africa/Abidjan', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(d));
+    const valeurInput = (d) => d ? new Date(d).toISOString().slice(0, 16) : '';
+
+    function afficher() {
+      const f = document.getElementById('filtre').value;
+      const liste = f ? toutes.filter(r => r.statut === f) : toutes;
+      const el = document.getElementById('liste');
+      if (!liste.length) { el.innerHTML = '<p style="color:#999;">Aucune demande.</p>'; return; }
+      el.innerHTML = liste.map(r => {
+        const [lib, cls] = LIB[r.statut] || [r.statut, ''];
+        let actions = '';
+        if (r.statut === 'en_attente_paiement') actions = `<button onclick="valider(${r.id})">✅ Paiement reçu</button><button onclick="annuler(${r.id})" style="background:#999;">Annuler</button>`;
+        if (r.statut === 'paye' || r.statut === 'confirme') actions = `
+          <div><label>Date et heure (Abidjan)</label><input type="datetime-local" id="d-${r.id}" value="${valeurInput(r.date_rdv)}"></div>
+          ${r.format === 'En ligne' ? `<div><label>Lien Google Meet</label><input type="url" id="m-${r.id}" value="${esc(r.lien_meet || '')}" placeholder="https://meet.google.com/..." style="width:240px;"></div>` : `<div><label>Lieu (si déjà connu)</label><input type="text" id="l-${r.id}" value="${esc(r.lieu || '')}" style="width:240px;"></div>`}
+          <button onclick="programmer(${r.id}, ${r.statut === 'confirme'})">${r.statut === 'confirme' ? '🔁 Reprogrammer' : '📅 Confirmer le rendez-vous'}</button>
+          <button onclick="annuler(${r.id})" style="background:#999;">Annuler</button>`;
+        return `<div class="rdv">
+          <div class="tete"><strong>${esc(r.prenom)} ${esc(r.nom)}</strong><span class="badge-s ${cls}">${lib}</span></div>
+          <p>${esc(r.format)} — ${Number(r.montant).toLocaleString('fr-FR')} FCFA · demandé le ${new Date(r.created_at).toLocaleDateString('fr-FR')}</p>
+          <p>WhatsApp : <a href="https://wa.me/${r.whatsapp.replace(/\D/g, '')}" target="_blank">${esc(r.whatsapp)}</a> · ${esc(r.email)}${r.fuseau ? ' · fuseau ' + esc(r.fuseau) : ''}</p>
+          ${r.sujet ? `<p style="color:#555;">« ${esc(r.sujet)} »</p>` : ''}
+          ${r.statut === 'confirme' && r.date_rdv ? `<p><strong>📅 ${esc(abidjan(r.date_rdv))}</strong> (heure d'Abidjan)</p>` : ''}
+          <div class="actions">${actions}</div><div id="msg-${r.id}"></div></div>`;
+      }).join('');
+    }
+    function msg(id, html) { const e = document.getElementById('msg-' + id); if (e) e.innerHTML = html; }
+    async function charger() {
+      const { demandes, calendly_configure } = await apiCall('/api/rdv-finances/admin');
+      toutes = demandes; document.getElementById('alerte-calendly').style.display = calendly_configure ? 'none' : 'block'; afficher();
+    }
+    async function valider(id) {
+      if (!confirm('Confirmer que le paiement a bien été reçu ? Le client recevra le lien pour choisir son créneau.')) return;
+      try { const r = await apiCall(`/api/rdv-finances/admin/${id}/valider-paiement`, { method: 'POST' }); await charger(); msg(id, r.email_envoye ? '<p class="success">✅ Paiement validé, email envoyé.</p>' : '<p class="error">Paiement validé, mais l\'email n\'a pas pu partir : envoyez le lien par WhatsApp.</p>'); }
+      catch (e) { msg(id, `<p class="error">${esc(e.message)}</p>`); }
+    }
+    async function programmer(id, modif) {
+      const date = document.getElementById('d-' + id).value;
+      if (!date) { msg(id, '<p class="error">Choisissez la date et l\'heure.</p>'); return; }
+      const meet = document.getElementById('m-' + id); const lieu = document.getElementById('l-' + id);
+      try {
+        const r = await apiCall(`/api/rdv-finances/admin/${id}/programmer`, { method: 'POST', body: JSON.stringify({ date_rdv: date, lien_meet: meet ? meet.value : '', lieu: lieu ? lieu.value : '' }) });
+        await charger(); msg(id, r.email_envoye ? '<p class="success">✅ Confirmation envoyée, rappels programmés.</p>' : '<p class="error">Rendez-vous enregistré, mais l\'email n\'a pas pu partir.</p>');
+      } catch (e) { msg(id, `<p class="error">${esc(e.message)}</p>`); }
+    }
+    async function annuler(id) {
+      if (!confirm('Annuler cette demande ? (aucun remboursement automatique)')) return;
+      try { await apiCall(`/api/rdv-finances/admin/${id}/annuler`, { method: 'POST' }); await charger(); } catch (e) { msg(id, `<p class="error">${esc(e.message)}</p>`); }
+    }
+    (async () => { const user = await requireAdminLogin(); if (!user) return; try { await charger(); } catch (e) { document.getElementById('liste').innerHTML = `<p class="error">${esc(e.message)}</p>`; } })();
+  </script>
+</body>
+</html>

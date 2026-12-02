@@ -74,6 +74,10 @@ async function genererSuggestionsMensuelles() {
 }
 
 function demarrerPlanificateur() {
+  // Rappels des rendez-vous « Parlons de vos finances » : vérification toutes les 5 minutes.
+  const { envoyerRappelsRdvFinances } = require('./rdvFinances');
+  setTimeout(envoyerRappelsRdvFinances, 45 * 1000);
+  setInterval(envoyerRappelsRdvFinances, 5 * 60 * 1000);
   setTimeout(envoyerMessagesAutomatiquesDus, 60 * 1000);
   setTimeout(genererSuggestionsMensuelles, 90 * 1000);
   setTimeout(envoyerRappelsAppelMensuel, 120 * 1000);

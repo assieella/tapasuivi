@@ -107,6 +107,7 @@ app.use('/api/actualites', actualitesRoutes);
 app.use('/api/fonds-opcvm', fondsOpcvmRoutes);
 app.use('/api/portefeuille-virtuel', portefeuilleVirtuelRoutes);
 app.use('/api/reservations-presentiel', reservationsPresentielRoutes);
+app.use('/api/rdv-finances', require('./routes/rdvFinances'));
 
 // Page article rendue côté serveur, avec les balises Open Graph nécessaires
 // pour un bel aperçu quand le lien est partagé sur LinkedIn ou Facebook.

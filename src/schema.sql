@@ -528,3 +528,15 @@ ALTER TABLE messages ADD COLUMN IF NOT EXISTS masque_admin BOOLEAN NOT NULL DEFA
 
 -- Cours d'ouverture du jour (publié par la BRVM) : permet d'afficher des bougies ouverture → clôture
 ALTER TABLE cours_quotidiens ADD COLUMN IF NOT EXISTS ouverture NUMERIC;
+
+-- Rendez-vous conseil « Parlons de vos finances » (1 h, en ligne 10 000 FCFA / présentiel 15 000 FCFA).
+-- Statuts : en_attente_paiement -> paye (paiement Wave validé par l'admin) -> confirme (date fixée) | annule.
+CREATE TABLE IF NOT EXISTS rdv_finances (
+  id SERIAL PRIMARY KEY,
+  nom TEXT NOT NULL, prenom TEXT NOT NULL, email TEXT NOT NULL, whatsapp TEXT NOT NULL,
+  format TEXT NOT NULL, sujet TEXT, fuseau TEXT, montant INTEGER NOT NULL,
+  statut TEXT NOT NULL DEFAULT 'en_attente_paiement',
+  paiement_valide_le TIMESTAMP, date_rdv TIMESTAMPTZ, lien_meet TEXT, lieu TEXT,
+  rappel_j2 BOOLEAN NOT NULL DEFAULT false, rappel_h2 BOOLEAN NOT NULL DEFAULT false, rappel_h1 BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
